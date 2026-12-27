@@ -1,47 +1,35 @@
-name: Build Evhate Client JAR
+
+name: Build JAR
 
 on:
-  workflow_dispatch:
   push:
-    paths:
-      - 'Evhate-Source-AddOnly-AttackAura-AutoMace.zip'
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Download repository files
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 21
+      - name: Setup JDK 21
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
           java-version: '21'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.11.1'
-
-      - name: Extract source ZIP
-        run: |
-          python3 - <<'PY'
-          import zipfile
-          with zipfile.ZipFile("Evhate-Source-AddOnly-AttackAura-AutoMace.zip") as z:
-              z.extractall("source")
-          PY
-          BUILD_FILE="$(find source -name build.gradle -print -quit)"
-          test -n "$BUILD_FILE"
-          echo "PROJECT_DIR=$(dirname "$BUILD_FILE")" >> "$GITHUB_ENV"
+          distribution: 'temurin'
+          cache: maven
 
       - name: Build JAR
-        run: gradle -p "$PROJECT_DIR" build --no-daemon
+        run: mvn clean package
 
-      - name: Upload JAR artifacts
+      - name: Upload JAR Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: evhate-client-jars
-          path: |
-            ${{ env.PROJECT_DIR }}/build/libs/*.jar
-          if-no-files-found: error
+          name: build-jar
+          path: target/*.jar
